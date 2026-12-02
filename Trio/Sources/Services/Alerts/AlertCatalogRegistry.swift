@@ -1,11 +1,9 @@
 import LoopKit
 
-/// Trio-side bridge of the upstream `AlertCatalogVendor` protocol. Pump
-/// plugins don't currently set `interruptionLevel` on the alerts they issue
-/// — every emission lands at LoopKit's default (`.timeSensitive`). Trio
-/// overrides the level by looking up the alert's identifier in this
-/// registry. As plugins adopt `AlertCatalogVendor` upstream, their entries
-/// move out of here and into the plugin repo.
+/// Trio's own catalog of the alerts device plugins issue. Pump plugins don't
+/// currently set `interruptionLevel` on the alerts they issue — every
+/// emission lands at LoopKit's default (`.timeSensitive`). Trio overrides the
+/// level by looking up the alert's identifier in this registry.
 ///
 /// Scope covers pump + CGM-issued alerts (LibreLoop sensor expiry / attention
 /// / reconnect, G7 sensor lifecycle). G5/G6/One don't go through `issueAlert`
@@ -15,7 +13,7 @@ import LoopKit
 enum AlertCatalogRegistry {
     static let entries: [Alert.CatalogEntry] =
         omniEntries + minimedEntries + danaEntries + medtrumEntries + tandemEntries + libreLoopEntries
-            + g7Entries + syaiEntries + trioAlgorithmEntries
+            + g7Entries + syaiEntries + trioAlgorithmEntries + tidepoolEntries + trioProfileEntries
 
     static func lookup(_ identifier: Alert.Identifier) -> Alert.CatalogEntry? {
         if let exact = entries.first(where: { $0.identifier == identifier }) {
@@ -467,6 +465,85 @@ private extension AlertCatalogRegistry {
         addEntry("trio.aps", "loop.notActive", .critical, "Trio Not Looping", "Algorithm", .notLooping),
         addEntry("trio.aps", "algorithmError", .active, "Algorithm Error", "Algorithm", .algorithmError),
         addEntry("trio.aps", "glucoseDataStale", .timeSensitive, "Glucose Data Stale", "Algorithm", .glucoseDataStale)
+    ] + trioPumpEntries
+
+    /// Pump categories `APSManager` issues under `trio.aps`; uncatalogued ones can't snooze.
+    static let trioPumpEntries: [Alert.CatalogEntry] = [
+        apsEntry(.occlusion, "Occlusion", "Delivery", .occlusion),
+        apsEntry(.deliveryUncertain, "Delivery Uncertain", "Delivery", .deliveryUncertain),
+        apsEntry(.bolusFailed, "Bolus Failed", "Delivery", .bolusFailed),
+        apsEntry(.manualTempBasalActive, "Manual Temp Basal Active", "Delivery", .manualTempBasalActive),
+        apsEntry(.suspendTimeExpired, "Suspend Time Expired", "Delivery", .insulinResumeReminder),
+        apsEntry(.reservoirLow, "Reservoir Low", "Reservoir", .reservoirLow),
+        apsEntry(.reservoirEmpty, "Reservoir Empty", "Reservoir", .reservoirEmpty),
+        apsEntry(.batteryLow, "Pump Battery Low", "Battery", .pumpBatteryLow),
+        apsEntry(.batteryEmpty, "Pump Battery Empty", "Battery", .pumpBatteryEmpty),
+        apsEntry(.hardwareFault, "Pump Fault", "Hardware", .hardwareFault),
+        apsEntry(.deviceExpirationReminder, "Device Expiration Reminder", "Lifecycle", .deviceExpirationReminder),
+        apsEntry(.deviceExpired, "Device Expired", "Lifecycle", .deviceExpired),
+        apsEntry(.podShutdownImminent, "Shutdown Imminent", "Lifecycle", .deviceShutdownImminent),
+        apsEntry(.sensorFailure, "Sensor Failure", "Sensor", .cgmReplacementNeeded),
+        apsEntry(.commsTransient, "Pump Communication Error", "Connectivity", .pumpCommunication)
+    ]
+
+    /// Slug and level come from the category, so they can't drift.
+    static func apsEntry(
+        _ category: TrioAlertCategory,
+        _ title: String,
+        _ group: String,
+        _ concept: Alert.CatalogConcept
+    ) -> Alert.CatalogEntry {
+        addEntry("trio.aps", category.alertIdentifier, category.interruptionLevel, title, group, concept)
+    }
+}
+
+// MARK: - Tidepool
+
+private extension AlertCatalogRegistry {
+    static let tidepoolEntries: [Alert.CatalogEntry] = [
+        addEntry(
+            "TidepoolService",
+            "authentication-needed",
+            .active,
+            "Tidepool Service Authorization",
+            "Services",
+            .tidepoolLoginRequired
+        )
+    ]
+}
+
+// MARK: - Trio internal — Profiles
+
+private extension AlertCatalogRegistry {
+    /// Scheduled profile switch and profile validation alerts emitted by `TherapyProfileManager`
+    /// under `manager = "trio.therapyProfiles"`. Levels match what the
+    /// manager sets at construction.
+    static let trioProfileEntries: [Alert.CatalogEntry] = [
+        addEntry(
+            "trio.therapyProfiles",
+            "scheduledSwitch.pending",
+            .timeSensitive,
+            "Scheduled Switch Not Done",
+            "Profiles",
+            .scheduledProfileSwitchNotDone
+        ),
+        addEntry(
+            "trio.therapyProfiles",
+            "scheduledSwitch.failed",
+            .timeSensitive,
+            "Scheduled Switch Not Done",
+            "Profiles",
+            .scheduledProfileSwitchNotDone
+        ),
+        addEntry("trio.therapyProfiles", "scheduledSwitch.done", .active, "Profile Switched", "Profiles", .profileSwitched),
+        addEntry(
+            "trio.therapyProfiles",
+            "profilesNotActivatable",
+            .active,
+            "Profiles Need Attention",
+            "Profiles",
+            .profilesNotActivatable
+        )
     ]
 }
 
