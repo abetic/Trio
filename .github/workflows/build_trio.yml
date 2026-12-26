@@ -250,6 +250,15 @@ jobs:
     steps:
       - name: Select Xcode version
         run: "sudo xcode-select --switch /Applications/Xcode_27.2.app/Contents/Developer"
+
+      - name: Configure Swift Package Registry Resolution
+        run: |
+          defaults write com.apple.dt.Xcode \
+            IDEPackageDependencySCMToRegistryTransformation \
+            -string useRegistryIdentityAndSources
+    
+          defaults read com.apple.dt.Xcode \
+            IDEPackageDependencySCMToRegistryTransformation
       
       - name: Checkout Repo for building
         uses: actions/checkout@v5
