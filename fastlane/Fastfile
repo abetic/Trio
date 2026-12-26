@@ -272,11 +272,8 @@ platform :ios do
       skip_submission: false,
       ipa: "Trio.ipa",
       skip_waiting_for_build_processing: true,
-      changelog: notes,
-      localized_build_info: {
-        "default" => { whats_new: notes },
-        primary_locale => { whats_new: notes },
-      },
+      changelog: nil,
+      localized_build_info: nil,
     )
   end
 
