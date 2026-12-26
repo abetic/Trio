@@ -257,15 +257,6 @@ jobs:
           xcrun --sdk iphoneos --show-sdk-version
           xcrun --sdk iphoneos --show-sdk-build-version
 
-      - name: Configure Swift Package Registry Resolution
-        run: |
-          defaults write com.apple.dt.Xcode \
-            IDEPackageDependencySCMToRegistryTransformation \
-            -string useRegistryIdentityAndSources
-    
-          defaults read com.apple.dt.Xcode \
-            IDEPackageDependencySCMToRegistryTransformation
-
       
       - name: Checkout Repo for building
         uses: actions/checkout@v5
@@ -346,6 +337,31 @@ jobs:
           echo "::warning::⚠️ All Distribution certificates and TestFlight profiles have been revoked and recreated."
           echo "::warning::❗️ If you have other apps being distributed by GitHub Actions / Fastlane / TestFlight that does not renew certificates automatically, please run the '3. Create Certificates' workflow for each of these apps to allow these apps to be built."
           echo "::warning::✅ But don't worry about your existing TestFlight builds, they will keep working!"
+
+      
+      - name: Configure Swift Package Registry Resolution
+        run: |
+          defaults write com.apple.dt.Xcode \
+            IDEPackageDependencySCMToRegistryTransformation \
+            -string useRegistryIdentityAndSources
+    
+          defaults read com.apple.dt.Xcode \
+            IDEPackageDependencySCMToRegistryTransformation
+
+      - name: Diagnose Swift Package Registry
+        run: |
+          echo "=== Xcode ==="
+          xcodebuild -version
+
+          echo "=== Registry transformation ==="
+          defaults read com.apple.dt.Xcode IDEPackageDependencySCMToRegistryTransformation
+
+          echo "=== Swift registries ==="
+          swift package-registry list
+
+          echo "=== Package.resolved files ==="
+          find . -name Package.resolved -print
+
 
       # Build signed Trio IPA file
       - name: Fastlane Build & Archive
