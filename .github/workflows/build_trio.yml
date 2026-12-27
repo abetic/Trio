@@ -355,7 +355,7 @@ jobs:
         id: build
         continue-on-error: true
         env:
-          DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+          DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
         run: bundle exec fastlane build_trio
 
       # stage "match": run certs, nuke only if no valid certificate is left.
@@ -427,7 +427,7 @@ jobs:
       # Upload to TestFlight
       - name: Fastlane upload to TestFlight
         env:
-          DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+          DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
         run: |
           echo "Using Xcode:"
           xcodebuild -version
