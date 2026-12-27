@@ -414,7 +414,14 @@ jobs:
 
       # Upload to TestFlight
       - name: Fastlane upload to TestFlight
-        run: bundle exec fastlane release
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+        run: |
+          echo "Using Xcode:"
+          xcodebuild -version
+          echo "Using altool:"
+          xcrun --find altool
+          bundle exec fastlane release
 
       # Upload Build artifacts
       - name: Upload build log, IPA and Symbol artifacts
