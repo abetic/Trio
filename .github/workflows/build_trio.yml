@@ -248,6 +248,18 @@ jobs:
         (vars.SCHEDULED_BUILD != 'false' && needs.check_status.outputs.IS_SECOND_IN_MONTH == 'true') ||
         (vars.SCHEDULED_SYNC != 'false' && needs.check_status.outputs.NEW_COMMITS == 'true' )
     steps:
+
+      - name: List available Xcode versions
+        run: |
+          echo "=== Installed Xcode builds ==="
+          for app in /Applications/Xcode*.app; do
+            if [ -d "$app" ]; then
+              echo ""
+              echo "App: $app"
+              "$app/Contents/Developer/usr/bin/xcodebuild" -version
+            fi
+          done
+        
       - name: Select Xcode version
         run: "sudo xcode-select --switch /Applications/Xcode_27.2.app/Contents/Developer"
 
